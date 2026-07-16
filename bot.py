@@ -4,7 +4,7 @@ import re
 from datetime import datetime, timedelta
 
 from dotenv import load_dotenv
-from telegram import Update
+from telegram import BotCommand, Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 
 # Загружаем токен из файла .env (там он лежит в переменной BOT_TOKEN)
@@ -134,13 +134,25 @@ async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(f"Отменил напоминание: {reminder['text']}")
 
 
+async def setup_commands(application: Application) -> None:
+    # Это и есть то самое меню (значок ☰ рядом с полем ввода в Telegram)
+    await application.bot.set_my_commands(
+        [
+            BotCommand("start", "Приветствие и список команд"),
+            BotCommand("remind", "Создать напоминание: 30m/2h/1d + текст"),
+            BotCommand("list", "Показать активные напоминания"),
+            BotCommand("cancel", "Отменить напоминание по номеру"),
+        ]
+    )
+
+
 def main() -> None:
     if not TOKEN:
         raise RuntimeError(
             "Не найден токен бота. Проверь файл .env и переменную BOT_TOKEN."
         )
 
-    application = Application.builder().token(TOKEN).build()
+    application = Application.builder().token(TOKEN).post_init(setup_commands).build()
 
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("remind", remind))
